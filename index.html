@@ -8,6 +8,7 @@
 
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json?v=2026-06-15-3" />
+    <link rel="stylesheet" href="/experience.css" />
     <meta name="theme-color" content="#e6536a" />
     <meta name="mobile-web-app-capable" content="yes" />
 
@@ -6785,6 +6786,21 @@ async function supabaseJson(path, options) {
   return response.status === 204 ? null : response.json();
 }
 
+async function publicProfileRows(path) {
+  const base = 'id,user_id,display_name,age,city,distance_km,photo_url,bio,intent,interests,tags,is_verified,is_active,created_at';
+  const extended = base + ',gender,looking_for,approx_latitude,approx_longitude,photo_urls,personality_answers,has_voice_intro';
+  const features = base + ',photo_urls,personality_answers,has_voice_intro';
+  try {
+    return await supabaseJson(path.replace('select=*', 'select=' + extended));
+  } catch {
+    try {
+      return await supabaseJson(path.replace('select=*', 'select=' + features));
+    } catch {
+      return supabaseJson(path);
+    }
+  }
+}
+
 async function supabaseFunctionJson(name, body) {
   if (!hasSupabaseConfig()) {
     throw new Error("Supabase n'est pas configuré");
@@ -8177,7 +8193,7 @@ async function loadRemoteProfiles() {
   }
 
   try {
-    const rows = await supabaseJson(
+    const rows = await publicProfileRows(
       `/rest/v1/profiles?select=*&or=(is_active.eq.true,is_active.is.null)&order=created_at.desc&limit=40`,
     );
     state.remoteProfiles = (rows || [])
@@ -8254,7 +8270,7 @@ async function loadIncomingLikes() {
     const profilesByUserId = {};
 
     if (likerIds.length) {
-      const profileRows = await supabaseJson(`/rest/v1/profiles?user_id=in.(${likerIds.join(",")})&select=*`);
+      const profileRows = await publicProfileRows(`/rest/v1/profiles?user_id=in.(${likerIds.join(",")})&select=*`);
       (profileRows || []).forEach((profile) => {
         profilesByUserId[profile.user_id] = normalizeRemoteProfile(profile, state.currentProfileRecord);
       });
@@ -8305,7 +8321,7 @@ async function loadRemoteMatches() {
     const profilesById = {};
 
     if (profileIds.length) {
-      const remoteProfileRows = await supabaseJson(
+      const remoteProfileRows = await publicProfileRows(
         `/rest/v1/profiles?id=in.(${profileIds.join(",")})&select=*`,
       );
       (remoteProfileRows || []).forEach((profile) => {
@@ -8695,7 +8711,7 @@ function subscribeLikesRealtime() {
           let profile = null;
           if (rec.liker_user_id) {
             try {
-              const rows = await supabaseJson(
+              const rows = await publicProfileRows(
                 `/rest/v1/profiles?user_id=eq.${encodeURIComponent(rec.liker_user_id)}&select=*&limit=1`,
               );
               if (rows?.[0]) profile = normalizeRemoteProfile(rows[0], state.currentProfileRecord);
@@ -11425,5 +11441,6 @@ if ("serviceWorker" in navigator) {
 }
 
 </script>
+<script src="/experience.js"></script>
   </body>
 </html>
