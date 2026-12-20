@@ -5313,6 +5313,30 @@ html[data-theme="dark"] .profile-editor:hover {
   }
 }
 
+.profile-completion {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line, #dedee8);
+  border-radius: 1rem;
+  background: var(--surface-glass, #f8f8fc);
+}
+.profile-completion-head { display: flex; justify-content: space-between; gap: 0.75rem; }
+.profile-completion progress { width: 100%; height: 0.7rem; accent-color: #eb586c; }
+.profile-completion small { color: var(--muted, #676779); }
+.helpful-empty { display: grid; gap: 0.65rem; padding: 1.2rem; text-align: left; }
+.helpful-empty strong { font-size: 1.05rem; }
+.helpful-empty p { margin: 0; line-height: 1.5; }
+.helpful-empty button { justify-self: start; }
+@media (max-width: 620px) {
+  body.auth-gated .auth-form { gap: 0.9rem !important; }
+  body.auth-gated .auth-panel input,
+  body.auth-gated .auth-panel select,
+  body.auth-gated .auth-panel button { min-height: 44px; font-size: 16px; }
+  body.auth-gated .auth-field { gap: 0.35rem; }
+  body.auth-gated .auth-service-note { line-height: 1.45; }
+  .profile-completion { padding: 0.8rem; }
+}
 </style>
   </head>
   <body class="auth-gated">
@@ -5371,7 +5395,7 @@ html[data-theme="dark"] .profile-editor:hover {
             </div>
           </div>
           <form id="authForm" class="auth-form" data-mode="login">
-            <p class="auth-service-note signup-only">Inscription par Google uniquement pendant les essais e‑mail. Complète tes informations en une fois ; la photo pourra être ajoutée ensuite.</p>
+            <p class="auth-service-note signup-only">Crée ton compte avec Google. Renseigne les champs ci-dessous, puis ajoute ta photo depuis ton profil.</p>
             <label class="auth-field signup-only">
               <span>Nom public</span>
               <input id="authName" name="name" type="text" minlength="2" maxlength="80" autocomplete="name" placeholder="Ex: Aziz" required />
@@ -5431,7 +5455,8 @@ html[data-theme="dark"] .profile-editor:hover {
               <button class="auth-resend-button login-only" id="resendEmailButton" type="button">Renvoyer l'email de confirmation</button>
               <button class="auth-reset-button login-only" id="resetPasswordButton" type="button">Mot de passe oublié</button>
             </div>
-            <p class="auth-service-note">Email vérifié et Google sont gérés par Supabase Auth gratuitement pour commencer.</p>
+            <p class="auth-service-note login-only">Connecte-toi avec ton compte existant ou avec Google. Pour un nouveau compte, choisis Inscription.</p>
+            <p class="auth-service-note signup-only">Tous les champs sont réunis ici pour préparer ton profil.</p>
           </form>
           <div class="verification-panel" id="emailVerificationPanel" hidden>
             <p class="auth-service-note" id="emailVerificationStatus">Entre le code reçu par email.</p>
@@ -5532,6 +5557,11 @@ html[data-theme="dark"] .profile-editor:hover {
               <h2>Crée un profil complet pour apparaître dans la découverte.</h2>
             </div>
             <form id="profileForm" class="profile-form">
+              <div class="profile-completion" aria-live="polite">
+                <div class="profile-completion-head"><strong>Profil complété</strong><span id="profileCompletionCount">0 / 7</span></div>
+                <progress id="profileCompletionProgress" max="7" value="0" aria-label="Progression du profil"></progress>
+                <small id="profileCompletionHint">Complète les informations de ton profil.</small>
+              </div>
               <div class="avatar-editor">
                 <img id="profilePreview" alt="Aperçu du profil" />
                 <label for="profilePhoto">Photo de profil</label>
@@ -5609,7 +5639,7 @@ html[data-theme="dark"] .profile-editor:hover {
                 <button data-auth-mode="signup" type="button">Inscription</button>
               </div>
               <div class="auth-form" id="mobileAuthForm" data-mode="login">
-                <p class="auth-service-note signup-only">Inscription par Google uniquement pendant les essais e‑mail. Complète tes informations en une fois ; la photo pourra être ajoutée ensuite.</p>
+                <p class="auth-service-note signup-only">Crée ton compte avec Google. Renseigne les champs ci-dessous, puis ajoute ta photo depuis ton profil.</p>
                 <label class="auth-field signup-only">
                   <span>Nom public</span>
                   <input id="mobileAuthName" type="text" minlength="2" maxlength="80" autocomplete="name" placeholder="Ex: Aziz" required />
@@ -5669,7 +5699,8 @@ html[data-theme="dark"] .profile-editor:hover {
                   <button class="auth-resend-button login-only" id="mobileResendEmailButton" type="button">Renvoyer l'email de confirmation</button>
                   <button class="auth-reset-button login-only" id="mobileResetPasswordButton" type="button">Mot de passe oublié</button>
                 </div>
-                <p class="auth-service-note">Email vérifié et Google sont gérés par Supabase Auth gratuitement pour commencer.</p>
+                <p class="auth-service-note login-only">Connecte-toi avec ton compte existant ou avec Google. Pour un nouveau compte, choisis Inscription.</p>
+                <p class="auth-service-note signup-only">Tous les champs sont réunis ici pour préparer ton profil.</p>
               </div>
               <div class="verification-panel" id="mobileEmailVerificationPanel" hidden>
                 <p class="auth-service-note" id="mobileEmailVerificationStatus">Entre le code reçu par email.</p>
@@ -6947,9 +6978,9 @@ function setAuthMode(mode) {
     mobileAuthPassword.autocomplete = nextMode === "signup" ? "new-password" : "current-password";
   }
 
-  if (signupButton) signupButton.hidden = nextMode === "signup";
+  if (signupButton) signupButton.hidden = true;
   if (loginButton) loginButton.hidden = nextMode === "signup";
-  if (mobileSignupButton) mobileSignupButton.hidden = nextMode === "signup";
+  if (mobileSignupButton) mobileSignupButton.hidden = true;
   if (mobileLoginButton) mobileLoginButton.hidden = nextMode === "signup";
   [googleAuthButton, mobileGoogleAuthButton].filter(Boolean).forEach((button) => {
     button.innerHTML = `<span>G</span> ${nextMode === "signup" ? "Créer mon compte avec Google" : "Continuer avec Google"}`;
@@ -7775,6 +7806,7 @@ function renderProfileForm() {
     record.photo_url ||
       "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1200&q=85",
   );
+  updateProfileCompletion();
   renderLocationStatus();
 
   const disabled = !hasSupabaseConfig() || !user;
@@ -7799,6 +7831,19 @@ function renderProfileForm() {
   }
 
   document.querySelector("#profileCount").textContent = record.id ? "1" : "0";
+}
+
+function updateProfileCompletion() {
+  const fields = [profileName, profileAge, profileGender, profileCity, profileBio, profileIntent, profileInterests];
+  const complete = fields.filter((field) => field && String(field.value || "").trim()).length;
+  const count = document.querySelector("#profileCompletionCount");
+  const progress = document.querySelector("#profileCompletionProgress");
+  const hint = document.querySelector("#profileCompletionHint");
+  if (count) count.textContent = `${complete} / ${fields.length}`;
+  if (progress) progress.value = complete;
+  if (hint) hint.textContent = complete === fields.length
+    ? "Les informations sont renseignées. Enregistre ton profil pour les mettre à jour."
+    : "Renseigne ton nom, ton âge, tes préférences et ta présentation.";
 }
 
 async function uploadProfilePhoto(file) {
@@ -9082,12 +9127,10 @@ function renderProfile() {
   if (list.length === 0) {
     document.querySelector("#discoverCount").textContent = "0";
     profileCard.innerHTML = `
-      <div class="skeleton-card"></div>
-      <div class="profile-content">
-        <div class="intent-card">
-          <span>Aucun profil</span>
-          <strong>Demande à tes amis de renseigner leur sexe et leurs préférences, ou essaie un autre filtre.</strong>
-        </div>
+      <div class="empty-state helpful-empty">
+        <strong>Aucun profil pour le moment</strong>
+        <p>Essaie d’élargir tes filtres ou reviens plus tard pour découvrir de nouveaux profils.</p>
+        <button class="ghost-button" type="button" data-open-filters>Modifier les filtres</button>
       </div>
     `;
     return;
@@ -9428,8 +9471,8 @@ function renderMatches() {
     : "";
 
   if (matchedProfiles.length === 0) {
-    matchGrid.innerHTML = `<div class="empty-state">Tes matches apparaîtront ici après acceptation d'une demande ou d'un like mutuel.</div>`;
-    dateCard.innerHTML = `<div class="empty-state">Like un profil pour générer des idées de rendez-vous adaptées.</div>`;
+    matchGrid.innerHTML = `<div class="empty-state helpful-empty"><strong>Pas encore de match</strong><p>Un match apparaît quand vous aimez tous les deux vos profils ou qu’une demande est acceptée.</p><button class="ghost-button" type="button" data-go-panel="discover">Découvrir les profils</button></div>`;
+    dateCard.innerHTML = `<div class="empty-state helpful-empty"><strong>Idées de rendez-vous</strong><p>Elles apparaîtront lorsqu’un match sera disponible.</p></div>`;
     return;
   }
 
@@ -10224,7 +10267,8 @@ function renderConversations() {
     `;
   });
 
-  conversationList.innerHTML = [...remoteRows, ...localRows].join("");
+  const rows = [...remoteRows, ...localRows].join("");
+  conversationList.innerHTML = rows || `<div class="empty-state helpful-empty"><strong>Aucune conversation</strong><p>Après un match, tu pourras commencer à discuter ici.</p><button class="ghost-button" type="button" data-go-panel="discover">Découvrir les profils</button></div>`;
   const unreadTotal = Object.values(state.unreadThreads).reduce((total, count) => total + Number(count || 0), 0);
   document.querySelector("#messageCount").textContent = unreadTotal || state.remoteMatches.length + conversations.length;
   renderChat();
@@ -11078,6 +11122,13 @@ mobileResetPasswordButton?.addEventListener("click", () => {
 logoutButton.addEventListener("click", logoutFromSupabase);
 profileLogoutButton?.addEventListener("click", logoutFromSupabase);
 profileForm.addEventListener("submit", saveProfile);
+profileForm.addEventListener("input", updateProfileCompletion);
+profileForm.addEventListener("change", updateProfileCompletion);
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-go-panel]");
+  if (button) setPanel(button.dataset.goPanel);
+  if (event.target.closest("[data-open-filters]")) openFilterDrawer();
+});
 refreshBackendButton.addEventListener("click", refreshBackendData);
 useLocationButton?.addEventListener("click", requestApproxLocation);
 profileVisibleToggle?.addEventListener("change", (event) => {
