@@ -5324,10 +5324,21 @@ html[data-theme="dark"] .profile-editor:hover {
 .profile-completion-head { display: flex; justify-content: space-between; gap: 0.75rem; }
 .profile-completion progress { width: 100%; height: 0.7rem; accent-color: #eb586c; }
 .profile-completion small { color: var(--muted, #676779); }
+html[data-theme="dark"] .profile-completion { background: #24222f; }
 .helpful-empty { display: grid; gap: 0.65rem; padding: 1.2rem; text-align: left; }
 .helpful-empty strong { font-size: 1.05rem; }
 .helpful-empty p { margin: 0; line-height: 1.5; }
 .helpful-empty button { justify-self: start; }
+html[data-theme="dark"] body:not(.auth-gated) .respect-button {
+  background: #343242;
+  border: 1px solid #777488;
+  color: #f5f3f8;
+}
+html[data-theme="dark"] body:not(.auth-gated) .respect-button[aria-pressed="true"] {
+  background: #ec6073;
+  border-color: #ec6073;
+  color: #21151b;
+}
 @media (max-width: 620px) {
   body.auth-gated .auth-form { gap: 0.9rem !important; }
   body.auth-gated .auth-panel input,
@@ -7117,13 +7128,15 @@ function copyMobileAuthFields() {
   if (authInterests && mobileAuthInterests) authInterests.value = mobileAuthInterests.value;
 }
 
+function isPlaceholderProfileName(value) {
+  const name = String(value || "").trim().toLocaleLowerCase("fr");
+  return !name || ["nouveau membre mbifê", "nouveau membre mbife", "profil à compléter"].includes(name);
+}
+
 function preferredAuthName(user, draft) {
   return (
-    draft?.name ||
-    user?.user_metadata?.display_name ||
-    user?.user_metadata?.full_name ||
-    user?.user_metadata?.name ||
-    user?.email?.split("@")[0] ||
+    [draft?.name, user?.user_metadata?.display_name, user?.user_metadata?.full_name, user?.user_metadata?.name]
+      .find((name) => !isPlaceholderProfileName(name))?.trim() ||
     "Profil à compléter"
   );
 }
@@ -7437,7 +7450,7 @@ async function requestSignupWithSupabase() {
 
 function signupValidationError(fields, { google = false } = {}) {
   const missing = [];
-  if (fields.name.length < 2) missing.push("un nom public");
+  if (fields.name.length < 2 || isPlaceholderProfileName(fields.name)) missing.push("un nom public");
   if (!google && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) missing.push("une adresse email valide");
   if (!google && fields.password.length < 6) missing.push("un mot de passe de 6 caractères minimum");
   if (!fields.gender) missing.push("ton genre");
@@ -7792,7 +7805,7 @@ function renderProfileForm() {
   const savedGender = normalizeGender(record.gender || record.genre || meta.gender || authGender?.value || "");
   const savedLookingFor = normalizeLookingFor(record.looking_for || record.lookingFor || meta.lookingFor || oppositeGender(savedGender));
 
-  profileName.value = record.display_name || authName.value || "";
+  profileName.value = isPlaceholderProfileName(record.display_name) ? (authName.value || "") : record.display_name;
   profileAge.value = record.age || "";
   if (profileGender) profileGender.value = savedGender || "";
   if (profileLookingFor) profileLookingFor.value = savedLookingFor || "";
@@ -7821,6 +7834,9 @@ function renderProfileForm() {
     } else if (!user) {
       profileStatusTitle.textContent = "Connexion requise";
       profileStatusText.textContent = "Connecte-toi pour créer ou modifier ton profil public.";
+    } else if (record.id && isPlaceholderProfileName(record.display_name)) {
+      profileStatusTitle.textContent = "Nom public à compléter";
+      profileStatusText.textContent = "Choisis un nom public et enregistre ton profil pour apparaître dans la découverte.";
     } else if (record.id) {
       profileStatusTitle.textContent = "Profil synchronisé";
       profileStatusText.textContent = "Tes informations peuvent apparaître dans la découverte Supabase.";
@@ -7835,7 +7851,7 @@ function renderProfileForm() {
 
 function updateProfileCompletion() {
   const fields = [profileName, profileAge, profileGender, profileCity, profileBio, profileIntent, profileInterests];
-  const complete = fields.filter((field) => field && String(field.value || "").trim()).length;
+  const complete = fields.filter((field) => field && String(field.value || "").trim() && (field !== profileName || !isPlaceholderProfileName(field.value))).length;
   const count = document.querySelector("#profileCompletionCount");
   const progress = document.querySelector("#profileCompletionProgress");
   const hint = document.querySelector("#profileCompletionHint");
@@ -8141,7 +8157,7 @@ async function loadRemoteProfiles() {
       `/rest/v1/profiles?select=*&or=(is_active.eq.true,is_active.is.null)&order=created_at.desc&limit=40`,
     );
     state.remoteProfiles = (rows || [])
-      .filter((row) => row.user_id !== currentUser().id && String(row.display_name || "").trim().length >= 2)
+      .filter((row) => row.user_id !== currentUser().id && String(row.display_name || "").trim().length >= 2 && !isPlaceholderProfileName(row.display_name))
       .map((row) => normalizeRemoteProfile(row, state.currentProfileRecord));
     state.supabase.connected = true;
     state.supabase.lastError = "";
