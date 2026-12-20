@@ -1,9 +1,11 @@
-const VERSION = "2026-11-27-4";
+const VERSION = "2026-12-01-1";
 const CACHE = `mbife-${VERSION}`;
 const CORE_ASSETS = [
   "/",
   "/index.html",
   "/manifest.json",
+  "/experience.css",
+  "/experience.js",
 ];
 const OPTIONAL_ASSETS = [
   "/icon-192.png",

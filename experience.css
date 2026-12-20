@@ -1,0 +1,143 @@
+.experience-discover-tools,
+.experience-gallery-controls,
+.experience-event-filter,
+.experience-reply-bar,
+.experience-message-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.experience-gallery-controls {
+  position: absolute;
+  top: .8rem;
+  left: .8rem;
+  z-index: 2;
+  padding: .3rem;
+  border-radius: 1rem;
+  background: rgba(24, 21, 30, .8);
+  color: white;
+}
+.experience-suggestion {
+  padding: .7rem .9rem;
+  border-radius: .8rem;
+  background: var(--soft, #f1edf4);
+  color: var(--ink, #242031);
+  line-height: 1.45;
+}
+.experience-gallery-controls button,
+.experience-message-actions button,
+.experience-reply-bar button,
+.experience-photo-grid button {
+  border: 1px solid var(--line, #bbb);
+  border-radius: .65rem;
+  padding: .45rem .65rem;
+  background: var(--soft, #f1edf4);
+  color: var(--ink, #242031);
+  font: inherit;
+  cursor: pointer;
+}
+.experience-gallery-controls button { background: #34313d; color: white; border-color: #777; }
+.experience-profile-details {
+  display: grid;
+  gap: .4rem;
+  margin-top: .6rem;
+  padding: .8rem;
+  border-radius: .9rem;
+  background: rgba(22, 19, 28, .7);
+  color: #fff;
+}
+.experience-profile-details p { margin: 0; line-height: 1.45; }
+.experience-profile-details audio,
+#experienceVoicePreview audio { width: min(100%, 20rem); }
+.profile-card:has(.experience-profile-details) .profile-content {
+  height: auto;
+  min-height: 35rem;
+  padding-top: 13rem;
+}
+.experience-card {
+  display: grid;
+  gap: .8rem;
+  padding: 1.1rem;
+  border: 1px solid var(--line, #dedee8);
+  border-radius: 1rem;
+  background: var(--panel, #fff);
+  color: var(--ink, #242031);
+}
+.profile-editor > .experience-card { margin-top: 1rem; }
+.experience-card h2, .experience-card h3, .experience-card p { margin: 0; }
+.experience-card label,
+#experienceQuestions,
+#experienceEventForm {
+  display: grid;
+  gap: .5rem;
+}
+#experienceQuestions { gap: .8rem; }
+.experience-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: .5rem;
+}
+.experience-photo-grid > div { display: grid; gap: .25rem; }
+.experience-photo-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .7rem; }
+.experience-events { grid-column: 1 / -1; }
+.experience-events summary, .experience-message-actions summary { cursor: pointer; }
+#experienceEventForm { margin-top: .75rem; }
+.experience-event { padding: .8rem 0; border-top: 1px solid var(--line, #ddd); }
+.experience-event p { margin: .4rem 0; }
+.experience-reply-bar {
+  padding: .6rem .8rem;
+  background: var(--soft, #f1edf4);
+  border-left: 3px solid #e6536a;
+}
+.experience-reply-bar[hidden], .experience-typing[hidden] { display: none; }
+.experience-reply-bar span { flex: 1; overflow-wrap: anywhere; }
+.experience-quote {
+  padding: .4rem .6rem;
+  margin-bottom: .4rem;
+  border-left: 3px solid currentColor;
+  opacity: .8;
+  font-size: .85em;
+}
+.experience-message-actions { font-size: .75rem; color: var(--muted, #696579); }
+.experience-message-actions > div { margin-top: .3rem; }
+.experience-reactions, .experience-read { font-size: .75rem; color: var(--muted, #696579); }
+.experience-typing { padding: .2rem .8rem; color: var(--muted, #696579); font-size: .85rem; }
+.experience-dialog {
+  width: min(90vw, 28rem);
+  border: 1px solid var(--line, #ddd);
+  border-radius: 1rem;
+  background: var(--panel, #fff);
+  color: var(--ink, #242031);
+}
+.experience-dialog form, .experience-dialog label { display: grid; gap: .7rem; }
+.experience-dialog form > div { display: flex; justify-content: flex-end; gap: .5rem; }
+.experience-dialog::backdrop { background: rgba(20, 16, 25, .55); }
+.experience-match-celebration {
+  position: fixed;
+  z-index: 2000;
+  top: 24%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1rem 1.5rem;
+  border-radius: 2rem;
+  color: white;
+  background: linear-gradient(110deg, #dd4669, #f46c48);
+  box-shadow: 0 12px 36px rgba(0,0,0,.25);
+  font-weight: 800;
+  pointer-events: none;
+  animation: mbifeCelebrate .5s ease both;
+}
+@keyframes mbifeCelebrate {
+  from { opacity: 0; transform: translate(-50%, 1rem) scale(.9); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+.composer-tools { flex-wrap: wrap; }
+@media (max-width: 620px) {
+  .experience-discover-tools > button { flex: 1; }
+  .experience-card { padding: .8rem; }
+  .experience-message-actions button { min-height: 2.3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .experience-match-celebration { animation: none; }
+}
