@@ -141,3 +141,98 @@
 @media (prefers-reduced-motion: reduce) {
   .experience-match-celebration { animation: none; }
 }
+
+.message-icon {
+  display: block;
+  width: 1.3rem;
+  height: 1.3rem;
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+
+.composer .composer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+
+.composer .composer-tool,
+.composer .send-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: .55rem;
+  border-radius: .75rem;
+}
+
+.composer .composer-tool:hover,
+.message-media-button:hover {
+  filter: brightness(.94);
+}
+
+.composer button:focus-visible,
+.message-media-button:focus-visible,
+.attachment-details summary:focus-visible {
+  outline: 2px solid var(--rose, #e6536a);
+  outline-offset: 2px;
+}
+
+.message-media-button,
+.attachment-details summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  cursor: pointer;
+}
+
+.message-media-button {
+  border: 1px solid currentColor;
+  border-radius: .65rem;
+  padding: .4rem .6rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: .9rem;
+}
+
+.message-media-button .message-icon,
+.attachment-details .message-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.attachment-details summary { list-style: none; }
+.attachment-details summary::-webkit-details-marker { display: none; }
+.attachment-details[open] summary { margin-bottom: .5rem; }
+.attachment-details .attachment-image-preview,
+.attachment-details .attachment-audio-preview {
+  display: block;
+  max-width: 100%;
+}
+
+.message-media-dialog {
+  width: min(92vw, 42rem);
+  max-height: 90dvh;
+  padding: 1rem;
+  border: 1px solid var(--line, #bbb);
+  border-radius: 1rem;
+  background: var(--surface, #fff);
+  color: var(--ink, #242031);
+}
+
+.message-media-dialog::backdrop { background: rgba(20, 16, 25, .65); }
+.message-media-close { display: block; margin: 0 0 .75rem auto; cursor: pointer; }
+.message-media-content { display: grid; place-items: center; }
+.message-media-content img { max-width: 100%; max-height: 72dvh; object-fit: contain; }
+.message-media-content audio { width: min(100%, 24rem); }
+
+@media (max-width: 760px) {
+  #composer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+  .composer .composer-tools { grid-column: 1 / -1; }
+}

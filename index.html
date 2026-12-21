@@ -8425,6 +8425,25 @@ function messagePreview(body) {
   return String(body || "");
 }
 
+function messageIcon(name) {
+  const shapes = {
+    message: '<path d="M22 11.5a8.5 8.5 0 0 1-8.5 8.5H8l-5 3v-5.5A8.5 8.5 0 1 1 22 11.5Z"/>',
+    photo: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/>',
+    voice: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/>',
+    idea: '<path d="M9 18h6m-5 4h4M8.2 14.5a7 7 0 1 1 7.6 0c-1 .7-1.8 1.8-1.8 3.5h-4c0-1.7-.8-2.8-1.8-3.5Z"/>',
+    place: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  };
+  return '<svg class="message-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (shapes[name] || '') + '</svg>';
+}
+
+function setMessageControl(button, icon, label) {
+  if (!button) return;
+  button.innerHTML = messageIcon(icon);
+  button.setAttribute("aria-label", label);
+  button.title = label;
+}
+
 function renderMessageContent(body) {
   const media = parseMessageMedia(body);
 
@@ -8435,11 +8454,8 @@ function renderMessageContent(body) {
   const caption = media.caption ? `<span class="media-caption">${escapeHtml(media.caption)}</span>` : "";
   const url = escapeHtml(safeImageUrl(media.url));
 
-  if (media.type === "photo") {
-    return `<img src="${url}" alt="Photo envoyée dans la conversation" loading="lazy" />${caption}`;
-  }
-
-  return `<audio controls src="${url}"></audio>${caption}`;
+  const label = media.type === "photo" ? "Photo" : "Vocal";
+  return `<button type="button" class="message-media-button" data-message-media="${url}" data-media-kind="${media.type}" aria-label="${label}" title="${label}">${messageIcon(media.type)}<span>${label}</span></button>${caption}`;
 }
 
 function mediaMessageBody(type, url, caption = "") {
@@ -8819,7 +8835,8 @@ function updateAttachmentPreview() {
     ? `<img class="attachment-image-preview" src="${escapeHtml(state.pendingAttachment.previewUrl)}" alt="Aperçu de la photo" />`
     : `<audio class="attachment-audio-preview" controls src="${escapeHtml(state.pendingAttachment.previewUrl)}"></audio>`;
   attachmentPreview.hidden = false;
-  attachmentPreview.innerHTML = `${mediaPreview}<span>${escapeHtml(label)}</span><button type="button" id="clearAttachmentButton">Retirer</button>`;
+  const icon = messageIcon(state.pendingAttachment.type === "photo" ? "photo" : "voice");
+  attachmentPreview.innerHTML = `<details class="attachment-details"><summary>${icon}<span>${escapeHtml(label)}</span></summary>${mediaPreview}</details><button type="button" id="clearAttachmentButton">Retirer</button>`;
   attachmentPreview.querySelector("#clearAttachmentButton")?.addEventListener("click", clearPendingAttachment);
 }
 
@@ -8913,7 +8930,7 @@ async function toggleVoiceRecording() {
       state.recordingChunks = [];
       if (blob.size > 10 * 1024 * 1024) {
         voiceMessageButton?.classList.remove("recording");
-        voiceMessageButton.textContent = "Vocal";
+        setMessageControl(voiceMessageButton, "voice", "Vocal");
         showToast("Vocal trop lourd. Limite: 10 Mo.");
         return;
       }
@@ -8925,7 +8942,7 @@ async function toggleVoiceRecording() {
         previewUrl: URL.createObjectURL(blob),
       };
       voiceMessageButton?.classList.remove("recording");
-      voiceMessageButton.textContent = "Vocal";
+      setMessageControl(voiceMessageButton, "voice", "Vocal");
       updateAttachmentPreview();
       showToast("Vocal prêt à envoyer");
     });
@@ -8937,7 +8954,7 @@ async function toggleVoiceRecording() {
       }
     }, 60_000);
     voiceMessageButton?.classList.add("recording");
-    voiceMessageButton.textContent = "Stop";
+    setMessageControl(voiceMessageButton, "stop", "Stop");
     showToast("Enregistrement vocal...");
   } catch {
     showToast("Micro non autorisé");
@@ -11128,6 +11145,38 @@ document.addEventListener("keydown", (event) => {
 blockButton?.addEventListener("click", blockCurrentProfile);
 promptButton.addEventListener("click", nextPrompt);
 composer.addEventListener("submit", submitMessage);
+setMessageControl(photoMessageButton, "photo", "Photo");
+setMessageControl(voiceMessageButton, "voice", "Vocal");
+setMessageControl(composer.querySelector(".send-button"), "message", "Envoyer");
+
+let messageMediaDialog;
+chatThread.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-message-media]");
+  if (!button) return;
+  const kind = button.dataset.mediaKind;
+  if (kind !== "photo" && kind !== "voice") return;
+  if (!messageMediaDialog) {
+    messageMediaDialog = document.createElement("dialog");
+    messageMediaDialog.className = "message-media-dialog";
+    messageMediaDialog.setAttribute("aria-label", "Média de la conversation");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "message-media-close";
+    close.textContent = "Fermer";
+    close.addEventListener("click", () => messageMediaDialog.close());
+    const content = document.createElement("div");
+    content.className = "message-media-content";
+    messageMediaDialog.append(close, content);
+    messageMediaDialog.addEventListener("close", () => content.replaceChildren());
+    document.body.append(messageMediaDialog);
+  }
+  const media = document.createElement(kind === "photo" ? "img" : "audio");
+  media.src = safeImageUrl(button.dataset.messageMedia);
+  if (kind === "photo") media.alt = "Photo envoyée dans la conversation";
+  else media.controls = true;
+  messageMediaDialog.querySelector(".message-media-content").replaceChildren(media);
+  messageMediaDialog.showModal();
+});
 photoMessageButton?.addEventListener("click", () => messagePhotoInput?.click());
 voiceMessageButton?.addEventListener("click", toggleVoiceRecording);
 notificationButton?.addEventListener("click", async () => {
