@@ -467,10 +467,10 @@
   const composerTools = composer?.querySelector('.composer-tools');
   const ideasButton = el('button', 'composer-tool');
   ideasButton.type = 'button';
-  ideasButton.textContent = 'Idée';
+  setMessageControl(ideasButton, 'idea', 'Idée');
   const placeButton = el('button', 'composer-tool');
   placeButton.type = 'button';
-  placeButton.textContent = 'Lieu';
+  setMessageControl(placeButton, 'place', 'Lieu');
   composerTools?.append(ideasButton, placeButton);
   const starters = ['Quel endroit aimerais-tu découvrir cette année ?', 'Quel est ton dimanche idéal ?', 'Qu’est-ce qui te fait toujours sourire ?'];
   let starterIndex = 0;
