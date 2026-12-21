@@ -8,7 +8,7 @@
 
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json?v=2026-06-15-3" />
-    <link rel="stylesheet" href="/experience.css" />
+    <link rel="stylesheet" href="/experience.css?v=chat-icons-2" />
     <meta name="theme-color" content="#e6536a" />
     <meta name="mobile-web-app-capable" content="yes" />
 
@@ -5349,6 +5349,25 @@ html[data-theme="dark"] body:not(.auth-gated) .respect-button[aria-pressed="true
   body.auth-gated .auth-service-note { line-height: 1.45; }
   .profile-completion { padding: 0.8rem; }
 }
+/* Keep chat icons compact even while an older stylesheet is cached. */
+svg.message-icon {
+  display: block;
+  width: 1.3rem;
+  height: 1.3rem;
+  max-width: 1.3rem;
+  max-height: 1.3rem;
+  flex: 0 0 auto;
+}
+.composer .composer-tool,
+.composer .send-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: .55rem;
+}
 </style>
   </head>
   <body class="auth-gated">
@@ -8434,7 +8453,7 @@ function messageIcon(name) {
     place: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
     stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
   };
-  return '<svg class="message-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (shapes[name] || '') + '</svg>';
+  return '<svg class="message-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (shapes[name] || '') + '</svg>';
 }
 
 function setMessageControl(button, icon, label) {
@@ -11520,6 +11539,6 @@ if ("serviceWorker" in navigator) {
 }
 
 </script>
-<script src="/experience.js"></script>
+<script src="/experience.js?v=chat-icons-2"></script>
   </body>
 </html>
