@@ -8304,6 +8304,8 @@ async function loadIncomingLikes() {
 
 async function loadRemoteMatches() {
   const user = currentUser();
+  state.remoteMatchesError = false;
+  state.remoteMessagesError = false;
 
   if (!hasSupabaseConfig() || !user) {
     state.remoteMatches = [];
@@ -8321,27 +8323,44 @@ async function loadRemoteMatches() {
     const profilesById = {};
 
     if (profileIds.length) {
-      const remoteProfileRows = await publicProfileRows(
-        `/rest/v1/profiles?id=in.(${profileIds.join(",")})&select=*`,
-      );
-      (remoteProfileRows || []).forEach((profile) => {
-        profilesById[profile.id] = normalizeRemoteProfile(profile, state.currentProfileRecord);
-      });
+      try {
+        const remoteProfileRows = await publicProfileRows(
+          `/rest/v1/profiles?id=in.(${profileIds.join(",")})&select=*`,
+        );
+        (remoteProfileRows || []).forEach((profile) => {
+          profilesById[profile.id] = normalizeRemoteProfile(profile, state.currentProfileRecord);
+        });
+      } catch (error) {
+        state.supabase.lastError = error.message;
+      }
     }
 
     state.remoteMatches = (matches || []).map((match) => {
       const otherProfileId = match.user_a_id === user.id ? match.profile_b_id : match.profile_a_id;
       return {
         ...match,
-        otherProfile: profilesById[otherProfileId] || null,
+        otherProfile: profilesById[otherProfileId] || {
+          id: otherProfileId,
+          remote: true,
+          name: "Profil indisponible",
+          intent: "Réessaie de charger le profil plus tard.",
+        },
       };
     });
     trackNewMatches();
 
-    await loadRemoteMessages();
+    try {
+      await loadRemoteMessages();
+      state.remoteMessagesError = false;
+    } catch (error) {
+      state.remoteMessages = {};
+      state.remoteMessagesError = true;
+      state.supabase.lastError = error.message;
+    }
   } catch (error) {
     state.remoteMatches = [];
     state.remoteMessages = {};
+    state.remoteMatchesError = true;
     state.supabase.lastError = error.message;
   }
 }
@@ -9527,6 +9546,11 @@ function renderMatches() {
     : "";
 
   if (matchedProfiles.length === 0) {
+    if (state.remoteMatchesError) {
+      matchGrid.innerHTML = '<div class="empty-state helpful-empty"><strong>Matchs indisponibles</strong><p>Le chargement a échoué. Réessaie dans un instant.</p></div>';
+      dateCard.innerHTML = '';
+      return;
+    }
     matchGrid.innerHTML = `<div class="empty-state helpful-empty"><strong>Pas encore de match</strong><p>Un match apparaît quand vous aimez tous les deux vos profils ou qu’une demande est acceptée.</p><button class="ghost-button" type="button" data-go-panel="discover">Découvrir les profils</button></div>`;
     dateCard.innerHTML = `<div class="empty-state helpful-empty"><strong>Idées de rendez-vous</strong><p>Elles apparaîtront lorsqu’un match sera disponible.</p></div>`;
     return;
@@ -10284,7 +10308,9 @@ function renderConversations() {
         "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1200&q=85",
     };
     const messages = state.remoteMessages[match.id] || [];
-    const lastMessage = messages.length
+    const lastMessage = state.remoteMessagesError
+      ? "Messages indisponibles. Réessaie plus tard."
+      : messages.length
       ? messagePreview(messages[messages.length - 1].body)
       : "Nouveau match Supabase. Envoie le premier message.";
     const active = state.activeConversation === `remote:${match.id}` ? "active" : "";
@@ -10324,7 +10350,9 @@ function renderConversations() {
   });
 
   const rows = [...remoteRows, ...localRows].join("");
-  conversationList.innerHTML = rows || `<div class="empty-state helpful-empty"><strong>Aucune conversation</strong><p>Après un match, tu pourras commencer à discuter ici.</p><button class="ghost-button" type="button" data-go-panel="discover">Découvrir les profils</button></div>`;
+  conversationList.innerHTML = rows || (state.remoteMatchesError
+    ? '<div class="empty-state helpful-empty"><strong>Conversations indisponibles</strong><p>Le chargement a échoué. Réessaie dans un instant.</p></div>'
+    : `<div class="empty-state helpful-empty"><strong>Aucune conversation</strong><p>Après un match, tu pourras commencer à discuter ici.</p><button class="ghost-button" type="button" data-go-panel="discover">Découvrir les profils</button></div>`);
   const unreadTotal = Object.values(state.unreadThreads).reduce((total, count) => total + Number(count || 0), 0);
   document.querySelector("#messageCount").textContent = unreadTotal || state.remoteMatches.length + conversations.length;
   renderChat();
@@ -10354,7 +10382,9 @@ function renderChat() {
       </div>
       <span class="chat-status">Match privé</span>
     `;
-    chatThread.innerHTML = messages.length
+    chatThread.innerHTML = state.remoteMessagesError
+      ? '<div class="empty-state"><strong>Messages indisponibles</strong><p>Réessaie dans un instant.</p></div>'
+      : messages.length
       ? messages
           .map(
             (message) =>
